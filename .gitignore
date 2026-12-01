@@ -1,0 +1,30 @@
+# Datasets and synced field images
+data/
+
+# Trained PyTorch and ONNX model artifacts
+models/
+*.pt
+*.pth
+*.onnx
+*.onnx.data
+
+# SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Python virtual environments & caches
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.env
+.vscode/
+.idea/

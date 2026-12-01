@@ -1,0 +1,19 @@
+{
+  "name": "AniScan PH — Rice Leaf Disease Triage",
+  "short_name": "AniScan PH",
+  "description": "Offline-first smartphone rice leaf disease triage for Philippine farmers using on-device ONNX Runtime Web.",
+  "start_url": "/mobile/",
+  "scope": "/mobile/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f0fdf4",
+  "theme_color": "#15803d",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='38' fill='%2315803d'/%3E%3Cpath d='M46 144C46 92 86 52 146 46C140 106 100 144 46 144Z' fill='%23bbf7d0'/%3E%3Cpath d='M50 140L136 54' stroke='%2314532d' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AniScan PH — Tier 2 Outbreak Map &amp; Active Learning Dashboard</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --bg: #f3f6f4;
+      --surface: #ffffff;
+      --border: #dce5df;
+      --green-dark: #14532d;
+      --green-primary: #15803d;
+      --green-soft: #dcfce7;
+      --red-alert: #dc2626;
+      --red-soft: #fee2e2;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --text: #1f2937;
+      --muted: #6b7280;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--green-dark);
+      color: #ffffff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.3rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header .subtitle {
+      font-size: 0.85rem;
+      color: #bbf7d0;
+      margin-top: 2px;
+    }
+    .nav-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-light { background: rgba(255,255,255,0.14); color: #ffffff; border: 1px solid rgba(255,255,255,0.28); }
+    .btn-light:hover { background: rgba(255,255,255,0.22); }
+    .btn-primary { background: var(--green-primary); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: #166534; }
+
+    main {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      gap: 20px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    }
+    .kpi-label { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .kpi-value { font-size: 1.75rem; font-weight: 700; margin: 6px 0 2px; color: var(--green-dark); }
+    .kpi-value.danger { color: var(--red-alert); }
+    .kpi-note { font-size: 0.82rem; color: var(--muted); }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 980px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .panel-header h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      color: var(--green-dark);
+    }
+    #map {
+      width: 100%;
+      height: 430px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
+    .legend {
+      display: flex;
+      gap: 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .dot-healthy { background: #16a34a; }
+    .dot-disease { background: #dc2626; }
+    .dot-verified { border: 2.5px solid #2563eb; background: #ffffff; }
+
+    .retrain-box {
+      background: #f8faf9;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .retrain-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    select, input {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.88rem;
+      background: #ffffff;
+    }
+    .status-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      display: none;
+    }
+    .status-banner.info { display: block; background: var(--amber-soft); color: #92400e; border: 1px solid #fde68a; }
+    .status-banner.ok { display: block; background: var(--green-soft); color: #166534; border: 1px solid #86efac; }
+    .status-banner.err { display: block; background: var(--red-soft); color: #991b1b; border: 1px solid #fecaca; }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid #edf2ef;
+      vertical-align: middle;
+    }
+    th {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: #f9fbfa;
+    }
+    img.thumb {
+      width: 52px;
+      height: 52px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .badge-healthy { background: var(--green-soft); color: #166534; }
+    .badge-disease { background: var(--red-soft); color: #991b1b; }
+    .badge-active { background: #dbeafe; color: #1e40af; }
+    .badge-archived { background: #f3f4f6; color: #4b5563; }
+    .empty-msg {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>AniScan PH — Cloud Outbreak &amp; Active Learning Console</h1>
+      <div class="subtitle">Tier 2 Server: Synced Provincial Triage Map, Officer Verification &amp; PyTorch/ONNX Model Registry</div>
+    </div>
+    <div class="nav-actions">
+      <a class="btn btn-light" href="/mobile/" target="_blank">Open Tier 1 Mobile PWA</a>
+      <button class="btn btn-light" id="refreshBtn" type="button">Refresh Dashboard</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Synced Field Scans</div>
+        <div class="kpi-value" id="kpiTotalScans">0</div>
+        <div class="kpi-note" id="kpiProvinces">0 provinces reporting</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Disease Alerts</div>
+        <div class="kpi-value danger" id="kpiDiseaseCount">0</div>
+        <div class="kpi-note">Leaf Blight, Brown Spot &amp; Rice Blast</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Officer-Verified Pool</div>
+        <div class="kpi-value" id="kpiVerifiedCount">0</div>
+        <div class="kpi-note">Ready for Active Learning retrain</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Active OTA Model</div>
+        <div class="kpi-value" id="kpiActiveModel">—</div>
+        <div class="kpi-note" id="kpiModelStats">Run ml_pipeline.py or Retrain</div>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Philippine Regional Outbreak Map</h2>
+          <div class="legend">
+            <span><i class="dot dot-healthy"></i>Healthy</span>
+            <span><i class="dot dot-disease"></i>Disease Detected</span>
+            <span><i class="dot dot-verified"></i>Officer Verified</span>
+          </div>
+        </div>
+        <div id="map"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>PyTorch Retraining &amp; Model Registry</h2>
+        </div>
+
+        <div class="retrain-box">
+          <div style="font-size: 0.86rem; color: var(--text);">
+            <strong>Closed-Loop Active Learning:</strong> Retrains Cloud <code>ResNet18</code> + Mobile
+            <code>MobileNetV3-Small</code> on <code>data/dataset/</code> plus all officer-verified field scans, then publishes a new OTA <code>.onnx</code> version.
+          </div>
+          <div class="retrain-controls">
+            <label for="epochsSelect" style="font-size: 0.85rem; font-weight: 600;">Epochs:</label>
+            <select id="epochsSelect">
+              <option value="2">2 Epochs (Fast Demo)</option>
+              <option value="3" selected>3 Epochs (Standard)</option>
+              <option value="5">5 Epochs (Thorough)</option>
+            </select>
+            <button class="btn btn-primary" id="retrainBtn" type="button">
+              Retrain Cloud + Mobile Models
+            </button>
+          </div>
+          <div id="retrainStatus" class="status-banner"></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Version</th>
+                <th>Cloud Acc</th>
+                <th>Mobile Acc</th>
+                <th>ONNX Size</th>
+                <th>Samples</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="modelsTableBody">
+              <tr><td colspan="6" class="empty-msg">Loading model registry...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Synced Field Scans &amp; Agricultural Officer Verification</h2>
+        <span style="font-size: 0.83rem; color: var(--muted);">
+          Select a verified diagnosis below to include the field image in the next training cycle.
+        </span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Leaf</th>
+              <th>Province &amp; GPS</th>
+              <th>Tier 1 Prediction</th>
+              <th>Confidence &amp; Latency</th>
+              <th>Model</th>
+              <th>Officer Verified Label (Active Learning)</th>
+            </tr>
+          </thead>
+          <tbody id="scansTableBody">
+            <tr><td colspan="6" class="empty-msg">No field scans synced yet. Open /mobile/ to capture and sync leaf scans.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script>
+    const CLASSES = [
+      "Bacterial_Leaf_Blight",
+      "Brown_Spot",
+      "Healthy",
+      "Rice_Blast"
+    ];
+
+    function formatLabel(label) {
+      return label ? label.replace(/_/g, " ") : "—";
+    }
+
+    // Initialize Leaflet Map centered on the Philippines [14.5995, 121.0], zoom 6
+    const map = L.map("map").setView([14.5995, 121.0], 6);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    const markersLayer = L.layerGroup().addTo(map);
+
+    let scansCache = [];
+    let modelsCache = [];
+
+    function renderKPIs() {
+      document.getElementById("kpiTotalScans").textContent = scansCache.length;
+      const provinces = new Set(scansCache.map(s => s.province).filter(Boolean));
+      document.getElementById("kpiProvinces").textContent = `${provinces.size} province(s) reporting`;
+
+      const diseaseCount = scansCache.filter(s => {
+        const effective = s.verified_label || s.predicted_label;
+        return effective !== "Healthy";
+      }).length;
+      document.getElementById("kpiDiseaseCount").textContent = diseaseCount;
+
+      const verifiedCount = scansCache.filter(s => Boolean(s.verified_label)).length;
+      document.getElementById("kpiVerifiedCount").textContent = verifiedCount;
+
+      const activeModel = modelsCache.find(m => m.is_active === 1) || modelsCache[0];
+      if (activeModel) {
+        document.getElementById("kpiActiveModel").textContent = activeModel.version;
+        document.getElementById("kpiModelStats").textContent =
+          `Mobile ${activeModel.mobile_val_acc.toFixed(1)}% | ${(activeModel.mobile_size_kb / 1024).toFixed(2)} MB ONNX`;
+      } else {
+        document.getElementById("kpiActiveModel").textContent = "None";
+        document.getElementById("kpiModelStats").textContent = "Click Retrain to create v1.0";
+      }
+    }
+
+    function renderMap() {
+      markersLayer.clearLayers();
+      scansCache.forEach(scan => {
+        if (scan.latitude == null || scan.longitude == null) return;
+        const effectiveLabel = scan.verified_label || scan.predicted_label;
+        const isHealthy = effectiveLabel === "Healthy";
+        const isVerified = Boolean(scan.verified_label);
+
+        const marker = L.circleMarker([scan.latitude, scan.longitude], {
+          radius: 9,
+          fillColor: isHealthy ? "#16a34a" : "#dc2626",
+          color: isVerified ? "#2563eb" : "#ffffff",
+          weight: isVerified ? 3 : 1.5,
+          opacity: 1,
+          fillOpacity: 0.88
+        });
+
+        const popupHtml = `
+          <div style="min-width:190px; font-family: system-ui, sans-serif;">
+            <img src="${scan.image_url}" alt="Leaf scan" style="width:100%; height:110px; object-fit:cover; border-radius:6px; margin-bottom:6px;" />
+            <div style="font-weight:700; color:#14532d;">${scan.province || "Unknown Province"}</div>
+            <div style="font-size:12px; margin-top:3px;">
+              <strong>Triage:</strong> ${formatLabel(scan.predicted_label)} (${(scan.confidence * 100).toFixed(1)}%)
+            </div>
+            <div style="font-size:12px;">
+              <strong>Verified:</strong> ${scan.verified_label ? formatLabel(scan.verified_label) : "<em>Pending</em>"}
+            </div>
+            <div style="font-size:11px; color:#6b7280; margin-top:4px;">
+              Model ${scan.model_version || "?"} &bull; ${(scan.inference_ms || 0).toFixed(1)} ms on-device
+            </div>
+          </div>
+        `;
+        marker.bindPopup(popupHtml);
+        markersLayer.addLayer(marker);
+      });
+    }
+
+    function renderModelsTable() {
+      const tbody = document.getElementById("modelsTableBody");
+      if (!modelsCache.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">No models trained yet. Click "Retrain Cloud + Mobile Models" above.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = modelsCache.map(m => `
+        <tr>
+          <td>
+            <strong>${m.version}</strong>
+            <div style="font-size:0.74rem; color:var(--muted);">
+              <a href="${m.download_url}" style="color:#15803d;">Download .onnx</a>
+            </div>
+          </td>
+          <td>${Number(m.cloud_val_acc).toFixed(1)}%<div style="font-size:0.72rem; color:var(--muted);">ResNet18</div></td>
+          <td>${Number(m.mobile_val_acc).toFixed(1)}%<div style="font-size:0.72rem; color:var(--muted);">MobileNetV3</div></td>
+          <td>${Number(m.mobile_size_kb).toFixed(0)} KB</td>
+          <td>${m.num_train_samples}</td>
+          <td>
+            <span class="badge ${m.is_active ? "badge-active" : "badge-archived"}">
+              ${m.is_active ? "ACTIVE OTA" : "Archived"}
+            </span>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderScansTable() {
+      const tbody = document.getElementById("scansTableBody");
+      if (!scansCache.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">No field scans synced yet. Open <a href="/mobile/" target="_blank">/mobile/</a> to scan rice leaves and sync!</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = scansCache.map(scan => {
+        const isHealthy = scan.predicted_label === "Healthy";
+        const optionsHtml = [
+          `<option value="" ${!scan.verified_label ? "selected" : ""}>-- Pending Officer Review --</option>`,
+          ...CLASSES.map(cls => `
+            <option value="${cls}" ${scan.verified_label === cls ? "selected" : ""}>
+              ${formatLabel(cls)}
+            </option>
+          `)
+        ].join("");
+
+        return `
+          <tr>
+            <td><img class="thumb" src="${scan.image_url}" alt="Scan ${scan.id}" /></td>
+            <td>
+              <strong>${scan.province || "Unknown"}</strong>
+              <div style="font-size:0.75rem; color:var(--muted);">
+                ${Number(scan.latitude || 0).toFixed(4)}, ${Number(scan.longitude || 0).toFixed(4)}
+              </div>
+            </td>
+            <td>
+              <span class="badge ${isHealthy ? "badge-healthy" : "badge-disease"}">
+                ${formatLabel(scan.predicted_label)}
+              </span>
+            </td>
+            <td>
+              <strong>${(scan.confidence * 100).toFixed(1)}%</strong>
+              <div style="font-size:0.75rem; color:var(--muted);">${Number(scan.inference_ms || 0).toFixed(1)} ms local</div>
+            </td>
+            <td><code>${scan.model_version || "—"}</code></td>
+            <td>
+              <select data-scan-id="${scan.id}" class="verify-select">
+                ${optionsHtml}
+              </select>
+              <span id="verify-msg-${scan.id}" style="font-size:0.76rem; margin-left:6px; color:#15803d;"></span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      document.querySelectorAll(".verify-select").forEach(sel => {
+        sel.addEventListener("change", async (e) => {
+          const scanId = e.target.getAttribute("data-scan-id");
+          const verifiedLabel = e.target.value || null;
+          const msgEl = document.getElementById(`verify-msg-${scanId}`);
+          msgEl.textContent = "Saving...";
+          try {
+            const resp = await fetch(`/api/scans/${scanId}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ verified_label: verifiedLabel })
+            });
+            if (!resp.ok) throw new Error(await resp.text());
+            const data = await resp.json();
+            const idx = scansCache.findIndex(s => String(s.id) === String(scanId));
+            if (idx !== -1) scansCache[idx] = data.scan;
+            renderKPIs();
+            renderMap();
+            msgEl.textContent = verifiedLabel ? "Saved ✓" : "Cleared";
+            setTimeout(() => { msgEl.textContent = ""; }, 2200);
+          } catch (err) {
+            msgEl.style.color = "#dc2626";
+            msgEl.textContent = "Error saving";
+            console.error(err);
+          }
+        });
+      });
+    }
+
+    async function loadDashboardData() {
+      try {
+        const [scansResp, modelsResp] = await Promise.all([
+          fetch("/api/scans"),
+          fetch("/api/models")
+        ]);
+        if (scansResp.ok) {
+          const sData = await scansResp.json();
+          scansCache = sData.scans || [];
+        }
+        if (modelsResp.ok) {
+          const mData = await modelsResp.json();
+          modelsCache = mData.models || [];
+        }
+        renderKPIs();
+        renderMap();
+        renderModelsTable();
+        renderScansTable();
+      } catch (err) {
+        console.error("Failed loading dashboard data:", err);
+      }
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadDashboardData);
+
+    document.getElementById("retrainBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("retrainBtn");
+      const banner = document.getElementById("retrainStatus");
+      const epochs = parseInt(document.getElementById("epochsSelect").value, 10) || 3;
+
+      btn.disabled = true;
+      const startTs = Date.now();
+      banner.className = "status-banner info";
+      banner.textContent = `Training Cloud ResNet18 + Mobile MobileNetV3-Small (${epochs} epochs)...`;
+
+      const timer = setInterval(() => {
+        const elapsed = ((Date.now() - startTs) / 1000).toFixed(0);
+        banner.textContent = `Training Cloud ResNet18 + Mobile MobileNetV3-Small (${epochs} epochs)... ${elapsed}s elapsed`;
+      }, 1000);
+
+      try {
+        const resp = await fetch("/api/retrain", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ epochs, pretrained: true })
+        });
+        clearInterval(timer);
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || "Retraining failed");
+        }
+        const m = data.model;
+        banner.className = "status-banner ok";
+        banner.textContent =
+          `Published ${m.version}! Cloud Acc: ${m.cloud_val_acc.toFixed(1)}%, ` +
+          `Mobile ONNX Acc: ${m.mobile_val_acc.toFixed(1)}% (${m.mobile_size_kb.toFixed(0)} KB). ` +
+          `Tier 1 phones can now pull ${m.version} OTA!`;
+        await loadDashboardData();
+      } catch (err) {
+        clearInterval(timer);
+        banner.className = "status-banner err";
+        banner.textContent = `Retrain error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    loadDashboardData();
+  </script>
+</body>
+</html>

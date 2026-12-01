@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#15803d" />
+  <link rel="manifest" href="/mobile/manifest.json" />
+  <title>AniScan PH — Farmer Mobile Triage</title>
+  <style>
+    :root {
+      --bg: #f0fdf4;
+      --card: #ffffff;
+      --green-dark: #14532d;
+      --green-main: #15803d;
+      --green-light: #dcfce7;
+      --amber-bg: #fef3c7;
+      --amber-text: #92400e;
+      --red-bg: #fee2e2;
+      --red-text: #991b1b;
+      --border: #d1fae5;
+      --text: #1f2937;
+      --muted: #6b7280;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 36px;
+    }
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 14px;
+      display: grid;
+      gap: 14px;
+    }
+    .topbar {
+      background: var(--green-dark);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 6px 18px rgba(20, 83, 45, 0.15);
+    }
+    .topbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-size: 0.8rem;
+      color: #bbf7d0;
+      margin-top: 3px;
+    }
+    .conn-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .conn-online { background: #22c55e; color: #052e16; }
+    .conn-offline { background: #f59e0b; color: #451a03; }
+
+    .demo-bar {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+    .btn-sim {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-sim.active {
+      background: #f59e0b;
+      color: #451a03;
+      border-color: #fbbf24;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(20, 83, 45, 0.04);
+    }
+    .card-title {
+      margin: 0 0 10px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+    }
+    .version-tag {
+      background: var(--green-light);
+      color: var(--green-dark);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--green-main); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: #166534; }
+    .btn-secondary { background: var(--green-light); color: var(--green-dark); border: 1px solid #86efac; }
+    .btn-outline { background: #f9fafb; color: #374151; border: 1px solid #d1d5db; }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.9rem;
+      background: #ffffff;
+      margin-top: 4px;
+    }
+
+    .preview-box {
+      margin-top: 12px;
+      display: none;
+      text-align: center;
+    }
+    .preview-box img {
+      width: 224px;
+      height: 224px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid #86efac;
+    }
+
+    .result-box {
+      margin-top: 14px;
+      display: none;
+      border-top: 1px solid #e5e7eb;
+      padding-top: 14px;
+    }
+    .diag-banner {
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+    .diag-healthy { background: var(--green-light); color: var(--green-dark); border: 1px solid #86efac; }
+    .diag-disease { background: var(--red-bg); color: var(--red-text); border: 1px solid #fca5a5; }
+    .diag-label { font-size: 1.12rem; font-weight: 800; }
+    .diag-metrics { font-size: 0.8rem; margin-top: 4px; opacity: 0.92; }
+
+    .advice-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #78350f;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+    .prob-row {
+      display: grid;
+      grid-template-columns: 135px 1fr 46px;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      margin-bottom: 6px;
+    }
+    .prob-track {
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .prob-fill {
+      height: 100%;
+      background: var(--green-main);
+      border-radius: 999px;
+    }
+
+    .toast {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      display: none;
+    }
+    .toast.info { display: block; background: var(--amber-bg); color: var(--amber-text); }
+    .toast.ok { display: block; background: var(--green-light); color: var(--green-dark); }
+    .toast.err { display: block; background: var(--red-bg); color: var(--red-text); }
+
+    .queue-list {
+      margin: 10px 0;
+      max-height: 150px;
+      overflow-y: auto;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .queue-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px dashed #e5e7eb;
+    }
+    .footer-link {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .footer-link a { color: var(--green-main); font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header & Connectivity Bar -->
+    <header class="topbar">
+      <div class="topbar-row">
+        <div>
+          <div class="brand">AniScan PH</div>
+          <div class="brand-sub">Offline-First Rice Leaf Disease Triage (Tier 1 PWA)</div>
+        </div>
+        <span id="connPill" class="conn-pill conn-online">ONLINE</span>
+      </div>
+      <div class="demo-bar">
+        <span id="connDesc">Connected — OTA &amp; Cloud Sync available</span>
+        <button id="simOfflineBtn" class="btn-sim" type="button">Simulate Offline</button>
+      </div>
+    </header>
+
+    <!-- OTA Model Cache Card -->
+    <section class="card">
+      <h2 class="card-title">
+        <span>On-Device ONNX Model</span>
+        <span id="modelBadge" class="version-tag">Not Loaded</span>
+      </h2>
+      <div class="meta-row" style="margin-bottom: 10px; color: var(--muted);" id="modelDetails">
+        Checking IndexedDB model cache...
+      </div>
+      <button id="pullModelBtn" class="btn btn-secondary" type="button">
+        Pull Latest Model (OTA)
+      </button>
+      <div id="modelToast" class="toast"></div>
+    </section>
+
+    <!-- Farm Location Card -->
+    <section class="card">
+      <h2 class="card-title">
+        <span>Farm Location (Province Metadata)</span>
+        <button id="gpsBtn" type="button" style="border:none; background:none; color:#15803d; font-size:0.78rem; font-weight:700; cursor:pointer;">
+          Use Phone GPS
+        </button>
+      </h2>
+      <select id="provinceSelect">
+        <option value="Nueva Ecija|15.5784|121.1113">Nueva Ecija (Central Luzon)</option>
+        <option value="Isabela|16.9754|121.8107">Isabela (Cagayan Valley)</option>
+        <option value="Pangasinan|15.8949|120.2863">Pangasinan (Ilocos Region)</option>
+        <option value="Iloilo|10.7202|122.5621">Iloilo (Western Visayas)</option>
+        <option value="Laguna|14.1700|121.2436">Laguna (CALABARZON)</option>
+        <option value="North Cotabato|7.2047|124.8520">North Cotabato (SOCCSKSARGEN)</option>
+        <option value="Camarines Sur|13.5250|123.3486">Camarines Sur (Bicol)</option>
+        <option value="Tarlac|15.4755|120.5963">Tarlac (Central Luzon)</option>
+      </select>
+      <div id="gpsNote" style="font-size: 0.76rem; color: var(--muted); margin-top: 6px;">
+        Coordinates tagged locally to queue for regional outbreak mapping.
+      </div>
+    </section>
+
+    <!-- Leaf Capture & Local Triage Card -->
+    <section class="card">
+      <h2 class="card-title">
+        <span>Scan Rice Leaf (Local WASM Inference)</span>
+      </h2>
+
+      <!-- Hidden file inputs for mobile camera & gallery/desktop -->
+      <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
+      <input id="fileInput" type="file" accept="image/*" style="display:none;" />
+      <canvas id="prepCanvas" width="224" height="224" style="display:none;"></canvas>
+
+      <div class="btn-grid">
+        <button id="cameraBtn" class="btn btn-primary" type="button">Camera Capture</button>
+        <button id="uploadBtn" class="btn btn-outline" type="button">Upload Leaf Photo</button>
+      </div>
+
+      <div id="previewBox" class="preview-box">
+        <img id="previewImg" alt="224x224 Rice Leaf Preview" />
+      </div>
+
+      <div id="scanToast" class="toast"></div>
+
+      <div id="resultBox" class="result-box">
+        <div id="diagBanner" class="diag-banner diag-healthy">
+          <div id="diagLabel" class="diag-label">—</div>
+          <div id="diagMetrics" class="diag-metrics">—</div>
+        </div>
+
+        <div class="advice-box">
+          <strong>Payo sa Magsasaka (Tagalog Triage):</strong>
+          <div id="adviceText" style="margin-top: 4px;"></div>
+        </div>
+
+        <div id="probBars"></div>
+      </div>
+    </section>
+
+    <!-- Offline Queue & Sync Card -->
+    <section class="card">
+      <h2 class="card-title">
+        <span>Offline Scan Queue</span>
+        <span id="queueBadge" class="version-tag">0 Pending</span>
+      </h2>
+      <div style="font-size: 0.8rem; color: var(--muted);">
+        Scans are compressed to <code>224x224</code> JPEG (~10–15 KB) and saved in <code>localStorage</code> until internet returns.
+      </div>
+      <div id="queueList" class="queue-list"></div>
+      <div style="display:grid; grid-template-columns: 1fr auto; gap: 8px;">
+        <button id="syncBtn" class="btn btn-primary" type="button">Sync Pending Scans</button>
+        <button id="clearQueueBtn" class="btn btn-outline" type="button" style="width:auto; padding:12px;">Clear</button>
+      </div>
+      <div id="syncToast" class="toast"></div>
+    </section>
+
+    <div class="footer-link">
+      Tier 2 Cloud Console: <a href="/dashboard" target="_blank">Open Regional Outbreak Dashboard &rarr;</a>
+    </div>
+  </div>
+
+  <!-- ONNX Runtime Web (cached by Service Worker for offline execution) -->
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
+  <script>
+    const CLASSES = [
+      "Bacterial_Leaf_Blight",
+      "Brown_Spot",
+      "Healthy",
+      "Rice_Blast"
+    ];
+
+    const TAGALOG_ADVICE = {
+      Bacterial_Leaf_Blight:
+        "Babala: Bacterial Leaf Blight (Kresek). Bawasan muna ang sobrang abono na Nitrogen (Urea), panatilihing mababaw ang patubig, at iwasang umagos ang tubig mula sa apektadong pinitak papunta sa ibang bahagi ng palayan.",
+      Brown_Spot:
+        "Babala: Brown Spot. Madalas itong hudyat ng kakulangan sa sustansya ng lupa (lalo na Potassium) o kakulangan sa patubig. Maglagay ng balanseng pataba, alisin ang damo sa pilapil, at kumonsulta sa Municipal Agriculturist.",
+      Healthy:
+        "Malusog ang dahon ng palay! Ipagpatuloy ang regular na pag-iinspeksyon sa bukid, tamang lebel ng tubig, at balanseng pag-aabono.",
+      Rice_Blast:
+        "Agarang Aksyon: Rice Blast! Mabilis itong kumalat lalo na kapag mahalumigmig ang panahon. Huwag munang maglagay ng sobrang Urea, panatilihin ang patubig sa palayan, at makipag-ugnayan agad sa Municipal Agriculture Office para sa tamang fungicide."
+    };
+
+    const IDB_NAME = "AniScanModelDB";
+    const IDB_STORE = "models";
+    const IDB_KEY = "active_model";
+    const QUEUE_KEY = "offlineScanQueue";
+
+    const IMAGENET_MEAN = [0.485, 0.456, 0.406];
+    const IMAGENET_STD = [0.229, 0.224, 0.225];
+
+    let ortSession = null;
+    let activeModelMeta = null;
+    let simulateOffline = false;
+    let customGps = null;
+
+    if (window.ort) {
+      ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/";
+      ort.env.wasm.numThreads = 1;
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/mobile/sw.js", { scope: "/mobile/" }).catch((err) => {
+        console.warn("Service worker registration skipped:", err);
+      });
+    }
+
+    function isOffline() {
+      return simulateOffline || !navigator.onLine;
+    }
+
+    function showToast(elId, type, msg) {
+      const el = document.getElementById(elId);
+      if (!msg) {
+        el.className = "toast";
+        el.textContent = "";
+        return;
+      }
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+    }
+
+    function formatLabel(cls) {
+      return cls.replace(/_/g, " ");
+    }
+
+    function updateConnectivityUI() {
+      const pill = document.getElementById("connPill");
+      const desc = document.getElementById("connDesc");
+      const simBtn = document.getElementById("simOfflineBtn");
+
+      if (isOffline()) {
+        pill.className = "conn-pill conn-offline";
+        pill.textContent = simulateOffline ? "OFFLINE (SIMULATED)" : "OFFLINE";
+        desc.textContent = "Local WASM ONNX active — scans queue in localStorage";
+      } else {
+        pill.className = "conn-pill conn-online";
+        pill.textContent = "ONLINE";
+        desc.textContent = "Connected — OTA updates & Cloud Sync ready";
+      }
+
+      simBtn.classList.toggle("active", simulateOffline);
+      simBtn.textContent = simulateOffline ? "Exit Offline Demo" : "Simulate Offline";
+    }
+
+    window.addEventListener("online", updateConnectivityUI);
+    window.addEventListener("offline", updateConnectivityUI);
+    document.getElementById("simOfflineBtn").addEventListener("click", () => {
+      simulateOffline = !simulateOffline;
+      updateConnectivityUI();
+    });
+
+    // -----------------------------------------------------------------------
+    // IndexedDB Helpers for ONNX Model Caching
+    // -----------------------------------------------------------------------
+    function openModelDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveModelToIDB(record) {
+      const db = await openModelDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(record, IDB_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function loadModelFromIDB() {
+      const db = await openModelDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function activateModelRecord(record) {
+      if (!window.ort) {
+        throw new Error("ONNX Runtime Web script not loaded.");
+      }
+      const bufferCopy = record.buffer.slice(0);
+      ortSession = await ort.InferenceSession.create(bufferCopy, {
+        executionProviders: ["wasm"]
+      });
+      activeModelMeta = record;
+
+      document.getElementById("modelBadge").textContent = record.version;
+      const sizeKb = (record.buffer.byteLength / 1024).toFixed(0);
+      const accTxt = record.mobile_val_acc != null ? ` • Val Acc ${Number(record.mobile_val_acc).toFixed(1)}%` : "";
+      document.getElementById("modelDetails").textContent =
+        `MobileNetV3-Small cached in IndexedDB (${sizeKb} KB${accTxt})`;
+    }
+
+    async function pullLatestModel(silentIfUpToDate = false) {
+      if (isOffline()) {
+        showToast("modelToast", "info", "Device is offline. Using cached IndexedDB ONNX model.");
+        return;
+      }
+
+      const btn = document.getElementById("pullModelBtn");
+      btn.disabled = true;
+      showToast("modelToast", "info", "Checking Tier 2 Model Registry (/api/models/latest)...");
+
+      try {
+        const metaResp = await fetch("/api/models/latest", { cache: "no-store" });
+        const meta = await metaResp.json();
+        if (!metaResp.ok) {
+          throw new Error(meta.detail || "No model available on server.");
+        }
+
+        if (activeModelMeta && activeModelMeta.version === meta.version && ortSession) {
+          if (!silentIfUpToDate) {
+            showToast("modelToast", "ok", `Already running latest OTA model (${meta.version}).`);
+          } else {
+            showToast("modelToast", "", "");
+          }
+          return;
+        }
+
+        showToast("modelToast", "info", `Downloading ${meta.version} ONNX (${Number(meta.mobile_size_kb).toFixed(0)} KB)...`);
+        const onnxResp = await fetch(meta.download_url, { cache: "no-store" });
+        if (!onnxResp.ok) {
+          throw new Error(`Failed downloading ONNX binary (${onnxResp.status})`);
+        }
+        const buffer = await onnxResp.arrayBuffer();
+
+        const record = {
+          version: meta.version,
+          mobile_val_acc: meta.mobile_val_acc,
+          mobile_size_kb: meta.mobile_size_kb,
+          updatedAt: new Date().toISOString(),
+          buffer
+        };
+        await saveModelToIDB(record);
+        await activateModelRecord(record);
+        showToast("modelToast", "ok", `OTA Model ${meta.version} cached in IndexedDB & ready for offline triage!`);
+      } catch (err) {
+        showToast("modelToast", "err", `OTA check failed: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("pullModelBtn").addEventListener("click", () => pullLatestModel(false));
+
+    // -----------------------------------------------------------------------
+    // GPS & Province Coordinates
+    // -----------------------------------------------------------------------
+    document.getElementById("gpsBtn").addEventListener("click", () => {
+      const note = document.getElementById("gpsNote");
+      if (!navigator.geolocation) {
+        note.textContent = "Geolocation unsupported on this browser — using selected province.";
+        return;
+      }
+      note.textContent = "Acquiring GPS coordinates...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          customGps = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude
+          };
+          note.textContent = `GPS locked: ${customGps.lat.toFixed(4)}, ${customGps.lng.toFixed(4)}`;
+        },
+        () => {
+          note.textContent = "GPS permission declined/unavailable — using selected province coordinates.";
+        },
+        { timeout: 6000 }
+      );
+    });
+
+    function getScanLocation() {
+      const raw = document.getElementById("provinceSelect").value;
+      const [province, baseLat, baseLng] = raw.split("|");
+      if (customGps) {
+        return { province, latitude: customGps.lat, longitude: customGps.lng };
+      }
+      // Add slight farm-plot jitter (±0.045 deg) so provincial scans spread naturally on the map
+      const jitterLat = (Math.random() - 0.5) * 0.09;
+      const jitterLng = (Math.random() - 0.5) * 0.09;
+      return {
+        province,
+        latitude: Number((parseFloat(baseLat) + jitterLat).toFixed(5)),
+        longitude: Number((parseFloat(baseLng) + jitterLng).toFixed(5))
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // Image Preprocessing (224x224 Canvas -> NCHW Tensor) & ONNX Inference
+    // -----------------------------------------------------------------------
+    function softmax(logits) {
+      const maxLogit = Math.max(...logits);
+      const exps = logits.map((v) => Math.exp(v - maxLogit));
+      const sum = exps.reduce((a, b) => a + b, 0);
+      return exps.map((v) => v / sum);
+    }
+
+    function canvasToNCHWTensor(canvas) {
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const { data } = ctx.getImageData(0, 0, 224, 224);
+      const planeSize = 224 * 224;
+      const float32Data = new Float32Array(3 * planeSize);
+
+      for (let i = 0; i < planeSize; i++) {
+        const r = data[i * 4] / 255.0;
+        const g = data[i * 4 + 1] / 255.0;
+        const b = data[i * 4 + 2] / 255.0;
+
+        float32Data[i] = (r - IMAGENET_MEAN[0]) / IMAGENET_STD[0];
+        float32Data[planeSize + i] = (g - IMAGENET_MEAN[1]) / IMAGENET_STD[1];
+        float32Data[2 * planeSize + i] = (b - IMAGENET_MEAN[2]) / IMAGENET_STD[2];
+      }
+      return new ort.Tensor("float32", float32Data, [1, 3, 224, 224]);
+    }
+
+    function loadImageElement(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = (err) => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
+    async function handleLeafFile(file) {
+      if (!file) return;
+      if (!ortSession) {
+        showToast("scanToast", "err", "No ONNX model loaded yet! Tap 'Pull Latest Model (OTA)' first while online.");
+        return;
+      }
+
+      showToast("scanToast", "info", "Running local MobileNetV3-Small WASM inference...");
+      try {
+        const img = await loadImageElement(file);
+        const canvas = document.getElementById("prepCanvas");
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        ctx.clearRect(0, 0, 224, 224);
+        ctx.drawImage(img, 0, 0, 224, 224);
+
+        const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.75);
+        const payloadKb = ((compressedDataUrl.length * 0.75) / 1024).toFixed(1);
+
+        const previewImg = document.getElementById("previewImg");
+        previewImg.src = compressedDataUrl;
+        document.getElementById("previewBox").style.display = "block";
+
+        const inputTensor = canvasToNCHWTensor(canvas);
+        const inputName = (ortSession.inputNames && ortSession.inputNames[0]) || "input";
+        const outputName = (ortSession.outputNames && ortSession.outputNames[0]) || "logits";
+
+        const t0 = performance.now();
+        const outputs = await ortSession.run({ [inputName]: inputTensor });
+        const inferenceMs = Number((performance.now() - t0).toFixed(1));
+
+        const rawLogits = Array.from(outputs[outputName].data);
+        const probs = softmax(rawLogits);
+
+        let bestIdx = 0;
+        for (let i = 1; i < probs.length; i++) {
+          if (probs[i] > probs[bestIdx]) bestIdx = i;
+        }
+
+        const predictedLabel = CLASSES[bestIdx];
+        const confidence = Number(probs[bestIdx].toFixed(4));
+        const modelVersion = activeModelMeta ? activeModelMeta.version : "local";
+
+        renderTriageResult(predictedLabel, confidence, probs, inferenceMs, payloadKb, modelVersion);
+
+        // Queue compressed scan locally for offline resilience
+        const loc = getScanLocation();
+        const scanRecord = {
+          client_scan_id: `scan_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          image_base64: compressedDataUrl,
+          predicted_label: predictedLabel,
+          confidence,
+          inference_ms: inferenceMs,
+          model_version: modelVersion,
+          latitude: loc.latitude,
+          longitude: loc.longitude,
+          province: loc.province,
+          created_at: new Date().toISOString()
+        };
+        enqueueScan(scanRecord);
+        showToast(
+          "scanToast",
+          "ok",
+          `Diagnosed locally in ${inferenceMs} ms (${isOffline() ? "Offline" : "On-Device"}) — added to sync queue.`
+        );
+      } catch (err) {
+        console.error(err);
+        showToast("scanToast", "err", `Inference error: ${err.message}`);
+      }
+    }
+
+    function renderTriageResult(label, confidence, probs, inferenceMs, payloadKb, modelVersion) {
+      const resultBox = document.getElementById("resultBox");
+      const banner = document.getElementById("diagBanner");
+      const isHealthy = label === "Healthy";
+
+      banner.className = `diag-banner ${isHealthy ? "diag-healthy" : "diag-disease"}`;
+      document.getElementById("diagLabel").textContent =
+        `${formatLabel(label)} (${(confidence * 100).toFixed(1)}%)`;
+      document.getElementById("diagMetrics").textContent =
+        `Local Latency: ${inferenceMs} ms • Model: ${modelVersion} • Sync JPEG: ${payloadKb} KB`;
+
+      document.getElementById("adviceText").textContent = TAGALOG_ADVICE[label] || "";
+
+      const barsContainer = document.getElementById("probBars");
+      barsContainer.innerHTML = CLASSES.map((cls, idx) => {
+        const pct = (probs[idx] * 100).toFixed(1);
+        return `
+          <div class="prob-row">
+            <span>${formatLabel(cls)}</span>
+            <div class="prob-track"><div class="prob-fill" style="width:${pct}%"></div></div>
+            <strong style="text-align:right;">${pct}%</strong>
+          </div>
+        `;
+      }).join("");
+
+      resultBox.style.display = "block";
+    }
+
+    document.getElementById("cameraBtn").addEventListener("click", () => {
+      const input = document.getElementById("cameraInput");
+      input.value = "";
+      input.click();
+    });
+    document.getElementById("uploadBtn").addEventListener("click", () => {
+      const input = document.getElementById("fileInput");
+      input.value = "";
+      input.click();
+    });
+    document.getElementById("cameraInput").addEventListener("change", (e) => handleLeafFile(e.target.files[0]));
+    document.getElementById("fileInput").addEventListener("change", (e) => handleLeafFile(e.target.files[0]));
+
+    // -----------------------------------------------------------------------
+    // Offline Scan Queue (localStorage) & Batch Sync to Tier 2
+    // -----------------------------------------------------------------------
+    function getQueue() {
+      try {
+        return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function setQueue(items) {
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(items));
+      renderQueue();
+    }
+
+    function enqueueScan(scan) {
+      const q = getQueue();
+      q.push(scan);
+      setQueue(q);
+    }
+
+    function renderQueue() {
+      const q = getQueue();
+      document.getElementById("queueBadge").textContent = `${q.length} Pending`;
+      const listEl = document.getElementById("queueList");
+      if (!q.length) {
+        listEl.innerHTML = `<div style="padding: 8px 0;">Queue is empty — all scans synced.</div>`;
+        return;
+      }
+      listEl.innerHTML = q.slice().reverse().map((item) => `
+        <div class="queue-item">
+          <span><strong>${formatLabel(item.predicted_label)}</strong> (${(item.confidence * 100).toFixed(0)}%)</span>
+          <span>${item.province} • ${item.inference_ms} ms</span>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("syncBtn").addEventListener("click", async () => {
+      const q = getQueue();
+      if (!q.length) {
+        showToast("syncToast", "info", "No pending scans in offline queue.");
+        return;
+      }
+      if (isOffline()) {
+        showToast("syncToast", "info", "Cannot sync while offline! Disable 'Simulate Offline' or reconnect first.");
+        return;
+      }
+
+      const btn = document.getElementById("syncBtn");
+      btn.disabled = true;
+      showToast("syncToast", "info", `Syncing ${q.length} compressed scan(s) to Tier 2 Cloud...`);
+
+      try {
+        const resp = await fetch("/api/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ scans: q })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || "Sync failed");
+        }
+        setQueue([]);
+        showToast("syncToast", "ok", `Synced ${data.received} scan(s) to Tier 2 Outbreak Map!`);
+      } catch (err) {
+        showToast("syncToast", "err", `Sync error: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("clearQueueBtn").addEventListener("click", () => {
+      setQueue([]);
+      showToast("syncToast", "info", "Cleared local offline scan queue.");
+    });
+
+    // -----------------------------------------------------------------------
+    // Startup Initialization
+    // -----------------------------------------------------------------------
+    (async function initApp() {
+      updateConnectivityUI();
+      renderQueue();
+
+      try {
+        const cached = await loadModelFromIDB();
+        if (cached && cached.buffer) {
+          await activateModelRecord(cached);
+        } else {
+          document.getElementById("modelDetails").textContent =
+            "No model cached yet — tap 'Pull Latest Model (OTA)' while online.";
+          if (!isOffline()) {
+            await pullLatestModel(true);
+          }
+        }
+      } catch (err) {
+        console.error("Failed loading cached model:", err);
+        document.getElementById("modelDetails").textContent =
+          "Tap 'Pull Latest Model (OTA)' to download MobileNetV3-Small.";
+      }
+    })();
+  </script>
+</body>
+</html>
