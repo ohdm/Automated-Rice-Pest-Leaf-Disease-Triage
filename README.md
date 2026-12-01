@@ -71,8 +71,7 @@ Open in browser:
 
 ## Switching to the Real Kaggle Rice Leaf Dataset (Phase 5)
 
-1. Download **Paddy Doctor: Paddy Disease Classification** from Kaggle:
-   - https://www.kaggle.com/competitions/paddy-disease-classification/data *(or search Kaggle for `imbikramsaha/paddy-doctor` — no competition sign-up required)*
+1. Download Dataset
 2. Unzip the downloaded archive (which contains `train_images/` with subfolders `bacterial_leaf_blight`, `brown_spot`, `normal`, `blast`, etc.).
 3. Run the automated organizer script to map and sample 250 clean RGB images per class into `data/dataset/`:
    ```powershell
@@ -86,29 +85,3 @@ Open in browser:
    ```powershell
    python tier2_cloud/benchmark.py
    ```
-
----
-
-## 15-Minute Live Defense Demo Script
-
-1. **Offline Triage on Tier 1 (`/mobile/`):**
-   - Show `v1.0` cached in `IndexedDB`.
-   - Click **Simulate Offline** (or switch phone to Airplane Mode).
-   - Select a province (e.g., *Nueva Ecija* or *Isabela*) and scan 2–3 rice leaf photos.
-   - Point out instant **on-device WASM latency (ms)**, **Tagalog agronomic advice**, and **Pending Queue** count increasing while offline.
-2. **Batch Cloud Sync & Outbreak Mapping (`/dashboard`):**
-   - Click **Exit Offline Demo** (reconnect) and tap **Sync Pending Scans**.
-   - Switch to `/dashboard` and show color-coded markers appearing across Philippine provinces on the Leaflet map.
-3. **Closed-Loop Active Learning & OTA Update (`v1.0` -> `v1.1`):**
-   - In the **Officer Verification** table on `/dashboard`, select the ground-truth class for synced scans.
-   - Click **Retrain Cloud + Mobile Models** (2 epochs for fast live demo) -> watch `v1.1` appear as `ACTIVE OTA`.
-   - Return to `/mobile/` and tap **Pull Latest Model (OTA)** -> badge updates live from `v1.0` to `v1.1`!
-
----
-
-## Team Git Contribution Guidelines
-- Verify `.gitignore` keeps `data/`, `models/`, `*.pt`, `*.onnx`, and `*.db` out of Git (`git status`).
-- Ensure every team member makes individual commits for their owned modules, and include co-author attribution on collaborative commits:
-  ```text
-  Co-authored-by: [Member 1 Name] and [Member 2 Name]
-  ```
