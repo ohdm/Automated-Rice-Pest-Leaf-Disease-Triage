@@ -1,6 +1,6 @@
-#Two-Tier Rice Leaf Disease Triage System
+Two-Tier Rice Leaf Disease Triage System
 
-**AniScan PH** is a zero-hardware, offline-first **Multi-Tier Machine Learning System** built for rural Philippine rice farming communities where field cellular data is intermittent and agricultural extension officers are scarce.
+This project is a zero-hardware, offline-first **Multi-Tier Machine Learning System** built for rural Philippine rice farming communities where field cellular data is intermittent and agricultural extension officers are scarce.
 
 - **Tier 1 (Smartphone Browser PWA — `/mobile/`):** Runs a lightweight **MobileNetV3-Small (`.onnx`)** model directly on the farmer's smartphone via **ONNX Runtime Web (WASM)** cached in **IndexedDB**. Performs offline leaf triage, outputs localized **Tagalog agronomic advice** + on-device latency (ms), and queues compressed `224x224` JPEG scans (~10–15 KB) with provincial coordinates in `localStorage`.
 - **Tier 2 (Cloud FastAPI + PyTorch Server — `/dashboard`):** Ingests synced field scans into **SQLite**, plots disease alerts on a **Philippine Regional Outbreak Map (Leaflet.js)**, lets agricultural officers verify/correct diagnoses (**Active Learning**), retrains **ResNet18** (Cloud) + **MobileNetV3-Small** (Mobile ONNX), versions models (`v1.0` -> `v1.1`) in a **Model Registry**, and serves Over-The-Air (**OTA**) model updates back to Tier 1 phones.
