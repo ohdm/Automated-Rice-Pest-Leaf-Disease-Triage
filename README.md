@@ -1,4 +1,4 @@
-# AniScan PH — Two-Tier Rice Leaf Disease Triage System
+#Two-Tier Rice Leaf Disease Triage System
 
 **AniScan PH** is a zero-hardware, offline-first **Multi-Tier Machine Learning System** built for rural Philippine rice farming communities where field cellular data is intermittent and agricultural extension officers are scarce.
 
